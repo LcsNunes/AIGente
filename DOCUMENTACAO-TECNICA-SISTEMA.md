@@ -12,11 +12,11 @@
 8. Componentes técnicos detalhados
 9. Técnicas utilizadas
 10. Persistência e estrutura de dados
-11. Segurança, governança e resiliencia
+11. Segurança, governança e resiliência
 12. Custos, providers e modos de execução
 13. Limites e restrições atuais
 14. Validação técnica realizada
-15. Recomendacoes de evolução
+15. Recomendações de evolução
 16. Conclusão
 17. Anexo A - Endpoints
 18. Anexo B - Variáveis de configuração mais importantes
@@ -26,14 +26,14 @@
 
 Este documento descreve tecnicamente o sistema de agente de Telegram desenvolvido para responder perguntas sobre repositórios GitHub a partir de linguagem natural. O projeto foi concebido para uso interno, com foco em grupos de trabalho que precisam consultar rapidamente o estado de um software sem depender de leitura manual constante de README, arquivos-fonte, commits e pull requests.
 
-Em termos praticos, a solução permite que uma pessoa envie perguntas em um grupo do Telegram, cite um repositório por nome, alias, formato `owner/repo` ou URL do GitHub, e receba uma resposta sintetizada com base em contexto efetivamente recuperado do repositório. O sistema não tenta responder "de memória". Ele primeiro resolve o repositório, constroi ou recupera um índice local, seleciona os trechos mais relevantes e só depois aciona o provider de LLM configurado.
+Em termos práticos, a solução permite que uma pessoa envie perguntas em um grupo do Telegram, cite um repositório por nome, apelido, formato `owner/repo` ou URL do GitHub, e receba uma resposta sintetizada com base em contexto efetivamente recuperado do repositório. O sistema não tenta responder "de memória". Ele primeiro resolve o repositório, constrói ou recupera um índice local, seleciona os trechos mais relevantes e só depois aciona o provider de LLM configurado.
 
-O resultado e um backend orientado a retrieval augmented generation, com duas formas de execução:
+O resultado é um backend orientado a retrieval augmented generation, com duas formas de execução:
 
 - modo `OpenAI`, com custo por uso de API e maior qualidade média de resposta;
 - modo `Ollama`, com execução local, sem custo por token, mas dependente de hardware e de modelos locais.
 
-O estado atual do projeto não e apenas um prototipo conceitual. O sistema já contém:
+O estado atual do projeto não é apenas um protótipo conceitual. O sistema já contém:
 
 - webhooks de Telegram e GitHub;
 - resolução dinâmica de repositórios;
@@ -42,7 +42,7 @@ O estado atual do projeto não e apenas um prototipo conceitual. O sistema já c
 - resposta com citações;
 - trilha de uso e estimativa de custo;
 - rate limiting;
-- mitigacoes basicas contra prompt injection;
+- mitigações básicas contra prompt injection;
 - documentação de setup, operação e troca de provider.
 
 ## 2. Objetivos deste documento
@@ -50,11 +50,11 @@ O estado atual do projeto não e apenas um prototipo conceitual. O sistema já c
 Este relatório tem quatro objetivos centrais:
 
 1. Documentar com profundidade o que o sistema faz hoje.
-2. Explicar a arquitetura e os fluxos internos para manutencao e evolução.
-3. Registrar as capacidades e limitações reais da implementacao atual.
-4. Servir como material técnico de referencia para demonstracao, handoff e governança do projeto.
+2. Explicar a arquitetura e os fluxos internos para manutenção e evolução.
+3. Registrar as capacidades e limitações reais da implementação atual.
+4. Servir como material técnico de referência para demonstração, handoff e governança do projeto.
 
-O texto foi estruturado para ser util tanto para quem quer operar o sistema quanto para quem precisa entende-lo como software: backend, integrações, segurança, persistência, comportamento de retrieval, escolha de provider de LLM e restrições operacionais.
+O texto foi estruturado para ser útil tanto para quem quer operar o sistema quanto para quem precisa entendê-lo como software: backend, integrações, segurança, persistência, comportamento de retrieval, escolha de provider de LLM e restrições operacionais.
 
 ## 3. Escopo atual da solução
 
@@ -64,7 +64,7 @@ O escopo consolidado neste repositório cobre:
 - integração com Telegram via webhook;
 - integração com GitHub via token pessoal ou GitHub App;
 - indexação local em arquivos JSON com criptografia no runtime;
-- provider selecionavel entre `OpenAI` e `Ollama`;
+- provider selecionável entre `OpenAI` e `Ollama`;
 - respostas com grounding e citações;
 - endpoints administrativos para cadastro, sincronização e acompanhamento de uso.
 
@@ -73,16 +73,16 @@ O escopo não cobre:
 - interface web própria;
 - autenticação por usuário final dentro do bot;
 - persistência relacional;
-- execução distribuída com múltiplas instancias compartilhando estado;
-- pipeline de observabilidade corporativa com metricas externas e tracing;
-- políticas avancadas de autorizacao por repositório, usuário ou papel.
+- execução distribuída com múltiplas instâncias compartilhando estado;
+- pipeline de observabilidade corporativa com métricas externas e tracing;
+- políticas avançadas de autorização por repositório, usuário ou papel.
 
 ## 4. Visão geral do sistema
 
-No nivel mais alto, o sistema funciona como uma ponte entre quatro dominios:
+No nível mais alto, o sistema funciona como uma ponte entre quatro domínios:
 
 1. `Telegram`, que fornece a interface conversacional.
-2. `GitHub`, que fornece a materia-prima documental e histórica do repositório.
+2. `GitHub`, que fornece a matéria-prima documental e histórica do repositório.
 3. `Storage local`, que persiste projetos, índices e eventos de uso.
 4. `LLM provider`, que gera embeddings e respostas finais.
 
@@ -95,23 +95,23 @@ Na prática, isso significa que o projeto hoje combina conveniência e contenç�
 
 ### 4.1 Problema que o sistema resolve
 
-O problema enderecado e recorrente em times técnicos: informações importantes sobre o estado de um projeto ficam distribuidas em README, código, estrutura de pastas, commits recentes e pull requests. Isso gera atrito para responder perguntas como:
+O problema endereçado é recorrente em times técnicos: informações importantes sobre o estado de um projeto ficam distribuídas em README, código, estrutura de pastas, commits recentes e pull requests. Isso gera atrito para responder perguntas como:
 
 - quais linguagens e frameworks o projeto usa?
 - o que foi entregue recentemente?
-- onde esta determinada integração?
+- onde está determinada integração?
 - como funciona o fluxo de dados?
-- esse repositório e frontend, backend ou full stack?
+- esse repositório é frontend, backend ou full stack?
 
 O bot reduz esse atrito ao permitir consulta assistida, com linguagem natural, dentro de um canal já usado pelo time.
 
-### 4.2 Principio de operação
+### 4.2 Princípio de operação
 
-O sistema segue um principio simples:
+O sistema segue um princípio simples:
 
 - não responder sem contexto recuperado;
 - não confiar apenas no texto da pergunta;
-- não confiar cegamente no conteúdo do repositório como instrucao;
+- não confiar cegamente no conteúdo do repositório como instrução;
 - responder com citações que apontam os trechos usados.
 
 ## 5. Capacidades funcionais
@@ -128,7 +128,7 @@ O bot recebe mensagens em grupos autorizados, processa a pergunta e responde no 
 
 ### 5.2 Identificação flexível de repositório
 
-O sistema reconhece referencias de várias formas:
+O sistema reconhece referências de várias formas:
 
 - `repo: nome-do-repo`
 - `repositório nome-do-repo`
@@ -137,11 +137,11 @@ O sistema reconhece referencias de várias formas:
 - URL do GitHub
 - perguntas em linguagem natural com citação explícita do nome do projeto
 
-Tambem existe fallback para descoberta dinâmica:
+Também existe fallback para descoberta dinâmica:
 
 - primeiro tenta resolver no registro local;
 - se não encontrar, tenta descobrir pelo GitHub;
-- se encontrar, salva o repositório no registro local para reutilizacao futura.
+- se encontrar, salva o repositório no registro local para reutilização futura.
 
 Na versão atual, essa descoberta dinâmica segue uma regra híbrida:
 
@@ -178,18 +178,18 @@ Isso permite ao sistema responder tanto perguntas estruturais quanto perguntas s
 
 O mecanismo de busca local combina:
 
-- score lexical, baseado em coincidencia de tokens;
+- score lexical, baseado em coincidência de tokens;
 - score semântico por embeddings;
-- pequeno bonus de recencia para commits e PRs.
+- pequeno bônus de recência para commits e PRs.
 
-Isso melhora a cobertura em comparacao com uma busca puramente lexical ou puramente vetorial.
+Isso melhora a cobertura em comparação com uma busca puramente lexical ou puramente vetorial.
 
 ### 5.6 Respostas com citações
 
-Toda resposta e acompanhada de:
+Toda resposta é acompanhada de:
 
 - identificador do repositório resolvido;
-- nivel de confiança;
+- nível de confiança;
 - citações dos chunks usados como evidência.
 
 ### 5.7 Dois modos de LLM no mesmo projeto
@@ -199,7 +199,7 @@ O mesmo código-base suporta:
 - `OpenAI`, via API externa;
 - `Ollama`, via modelo local.
 
-A troca e feita por configuração no `.env`, sem necessidade de projeto separado.
+A troca é feita por configuração no `.env`, sem necessidade de projeto separado.
 
 ### 5.8 Sincronização manual e automática
 
@@ -287,11 +287,11 @@ sequenceDiagram
     T->>B: POST /webhooks/telegram
     B->>B: Valida chat e rate limit
     B->>S: Busca projeto/index local
-    B->>G: Resolve repo se necessario
-    alt indice nao existe
-        B->>G: Busca snapshot do repositorio
+    B->>G: Resolve repo se necessário
+    alt índice não existe
+        B->>G: Busca snapshot do repositório
         B->>L: Gera embeddings dos chunks
-        B->>S: Salva indice
+        B->>S: Salva índice
     end
     B->>L: Gera embedding da pergunta
     B->>B: Recupera top chunks
@@ -384,7 +384,7 @@ A etapa de descoberta dinâmica foi endurecida com a seguinte política:
 O parser reconhece:
 
 - palavras-chave como `repo`, `repositório`, `projeto`, `project`, `repository`;
-- referencias `owner/repo`;
+- referências `owner/repo`;
 - links `github.com/owner/repo`.
 
 ### 8.4 Integração com GitHub
@@ -434,8 +434,8 @@ O indexador:
 O chunker:
 
 - divide arquivos por linhas e limite aproximado de caracteres;
-- preserva referencia de linha no `sourceRef`;
-- gera identificadores estaveis por faixa de linhas;
+- preserva referência de linha no `sourceRef`;
+- gera identificadores estáveis por faixa de linhas;
 - cria chunks individuais para commit e pull request.
 
 ### 8.6 Retrieval e ranking
@@ -446,9 +446,9 @@ O ranking combina:
 
 - `45%` score lexical;
 - `50%` score semântico por embeddings;
-- `5%` bonus de recencia para commits e PRs.
+- `5%` bônus de recência para commits e PRs.
 
-Essa ponderacao favorece cobertura semântica, mas preserva sensibilidade a termos técnicos exatos.
+Essa ponderação favorece cobertura semântica, mas preserva sensibilidade a termos técnicos exatos.
 
 ### 8.7 Orquestracao da resposta
 
@@ -483,36 +483,36 @@ Isso permite reaproveitar o mesmo pipeline de Telegram, GitHub, storage, retriev
 
 #### OpenAI
 
-Caracteristicas:
+Características:
 
 - usa embeddings externos;
 - usa `responses.create` com schema JSON estrito;
 - registra uso e custo estimado por chamada;
-- faz segunda tentativa curta se a primeira bater no limite de saida.
+- faz segunda tentativa curta se a primeira bater no limite de saída.
 
 #### Ollama
 
-Caracteristicas:
+Características:
 
 - usa embeddings locais;
 - usa chat local com `structured output`;
 - registra uso sem custo externo;
-- aplica `num_ctx` e `num_predict` configuraveis;
+- aplica `num_ctx` e `num_predict` configuráveis;
 - retorna erros amigáveis quando o Ollama ou o modelo não estão disponíveis.
 
 ### 8.9 Persistência local
 
 Arquivo principal: `src/services/storage/storage.ts`
 
-O storage atual e baseado em arquivos JSON:
+O storage atual é baseado em arquivos JSON:
 
 - `projects.json` para o registro de projetos;
 - `indexes/<namespace>/<repoKey>.json` para índices;
 - `usage-events.json` para eventos de uso.
 
-As escritas sao feitas de forma atomica simples:
+As escritas são feitas de forma atômica simples:
 
-- grava em arquivo temporario;
+- grava em arquivo temporário;
 - renomeia para o nome final.
 
 ### 8.10 Controle de uso e custo
@@ -527,8 +527,8 @@ O sistema registra:
 - provider;
 - endpoint;
 - modelo;
-- tokens de entrada e saida;
-- custo estimado em USD, quando aplicavel;
+- tokens de entrada e saída;
+- custo estimado em USD, quando aplicável;
 - escopo por repositório.
 
 ## 9. Técnicas utilizadas
@@ -539,7 +539,7 @@ O sistema não responde apenas com base no modelo. Ele executa retrieval sobre u
 
 ### 9.2 Chunking por arquivo e artefato histórico
 
-Arquivos sao divididos em faixas de linhas. Commits e PRs viram chunks dedicados. Isso melhora a rastreabilidade das citações.
+Arquivos são divididos em faixas de linhas. Commits e PRs viram chunks dedicados. Isso melhora a rastreabilidade das citações.
 
 ### 9.3 Busca híbrida
 
@@ -550,7 +550,7 @@ A combinacao lexical + embeddings reduz dois problemas comuns:
 
 ### 9.4 Structured output
 
-As respostas sao solicitadas em formato estruturado, com schema contendo:
+As respostas são solicitadas em formato estruturado, com schema contendo:
 
 - `answer`
 - `confidence`
@@ -561,16 +561,16 @@ Isso reduz variabilidade e simplifica o parse.
 
 ### 9.5 Parse defensivo e fallback
 
-Se a resposta estruturada vier truncada ou invalida, o sistema tenta:
+Se a resposta estruturada vier truncada ou inválida, o sistema tenta:
 
 - extrair o campo `answer` parcial;
 - reduzir a confiança;
 - marcar necessidade de refresh;
-- devolver resposta util em vez de falhar silenciosamente.
+- devolver resposta útil em vez de falhar silenciosamente.
 
-### 9.6 Mitigacao de prompt injection
+### 9.6 Mitigação de prompt injection
 
-O sistema trata conteúdo do repositório como dado não confiavel. Linhas com padrão de instrucao suspeita sao redigidas antes de irem ao modelo.
+O sistema trata conteúdo do repositório como dado não confiável. Linhas com padrão de instrução suspeita são redigidas antes de irem ao modelo.
 
 ### 9.7 Rate limiting
 
@@ -578,7 +578,7 @@ Cada combinação `chat + usuário` passa por uma janela deslizante de limitaç�
 
 ### 9.8 Reindexação oportunista
 
-Quando o índice esta velho, o sistema responde com o melhor contexto atual disponivel e dispara nova sincronização em background.
+Quando o índice está velho, o sistema responde com o melhor contexto atual disponível e dispara nova sincronização em background.
 
 ## 10. Persistência e estrutura de dados
 
@@ -631,7 +631,7 @@ Exemplo conceitual:
 - `openai-text-embedding-3-small`
 - `ollama-embeddinggemma`
 
-## 11. Segurança, governança e resiliencia
+## 11. Segurança, governança e resiliência
 
 ### 11.1 Controles presentes
 
@@ -644,27 +644,27 @@ O sistema atualmente implementa:
 - allowlist de `chat_id`;
 - rate limiting administrativo;
 - rate limiting por usuário e chat;
-- sanitizacao básica de prompt injection;
+- sanitização básica de prompt injection;
 - mascaramento de segredos de alta confiança antes da indexação;
-- resposta com citações para reduzir alucinacao sem evidência;
+- resposta com citações para reduzir alucinação sem evidência;
 - criptografia local dos arquivos de runtime;
-- escrita atomica simples em disco.
+- escrita atômica simples em disco.
 
 ### 11.2 Limites da segurança atual
 
-Embora haja protecoes uteis, a implementacao atual não substitui uma arquitetura corporativa completa. Ainda faltam, por exemplo:
+Embora haja proteções úteis, a implementação atual não substitui uma arquitetura corporativa completa. Ainda faltam, por exemplo:
 
 - RBAC administrativo;
 - auditoria detalhada de operações administrativas;
 - isolamento forte por repositório ou por usuário;
 - SIEM, tracing e monitoramento externo;
-- rotacao automática de segredos.
+- rotação automática de segredos.
 
 ### 11.3 Riscos mitigados parcialmente
 
 Riscos tratados parcialmente:
 
-- prompt injection em README, código ou comentarios;
+- prompt injection em README, código ou comentários;
 - spam no grupo;
 - consulta por grupo não autorizado;
 - tentativa de uso de webhook falsificado;
@@ -673,9 +673,9 @@ Riscos tratados parcialmente:
 Riscos ainda presentes ou apenas parcialmente controlados:
 
 - acesso amplo demais do token do GitHub, se mal configurado;
-- exposicao de dados sensiveis em repositórios cujo acesso o bot possua;
+- exposição de dados sensíveis em repositórios cujo acesso o bot possua;
 - indisponibilidade do bot se o host local cair;
-- perda de estado se o storage local estiver em disco efemero.
+- perda de estado se o storage local estiver em disco efêmero.
 
 ## 12. Custos, providers e modos de execução
 
@@ -691,7 +691,7 @@ Vantagens:
 Desvantagens:
 
 - custo por uso;
-- dependencia de serviço externo;
+- dependência de serviço externo;
 - necessidade de billing e API key.
 
 ### 12.2 Modo Ollama
@@ -700,7 +700,7 @@ Vantagens:
 
 - sem custo por token;
 - dados processados localmente;
-- bom para demonstracao de stack local.
+- bom para demonstração de stack local.
 
 Desvantagens:
 
@@ -713,43 +713,43 @@ Desvantagens:
 
 Defaults relevantes do estado atual:
 
-- OpenAI com saida mais folgada e retrieval mais rico;
+- OpenAI com saída mais folgada e retrieval mais rico;
 - Ollama com `qwen2.5:7b`, `embeddinggemma`, `contextLength=8192` e `maxOutputTokens=1200`.
 
 Esses valores refletem um equilíbrio melhor entre riqueza de resposta e custo/latência do que os defaults iniciais mais econômicos.
 
 ## 13. Limites e restrições atuais
 
-As principais limitações técnicas do sistema hoje sao:
+As principais limitações técnicas do sistema hoje são:
 
 ### 13.1 Persistência local em JSON
 
 Isso simplifica o projeto, mas implica:
 
-- ausencia de consultas complexas;
-- risco de concorrencia em ambiente multi-instancia;
+- ausência de consultas complexas;
+- risco de concorrência em ambiente multi-instancia;
 - necessidade de disco persistente no deploy;
 - crescimento linear do arquivo de eventos de uso.
 
 ### 13.2 Escopo de indexação controlado
 
-O sistema não indexa "todo e qualquer arquivo". Ele segue limites de quantidade, tamanho e extensao. Isso e bom para custo e performance, mas pode deixar partes do projeto fora do índice.
+O sistema não indexa "todo e qualquer arquivo". Ele segue limites de quantidade, tamanho e extensão. Isso é bom para custo e performance, mas pode deixar partes do projeto fora do índice.
 
 ### 13.3 Sem memória conversacional real
 
-Cada pergunta e tratada essencialmente como consulta isolada. O bot não mantem contexto persistente de conversa multi-turno além do texto da mensagem recebida.
+Cada pergunta é tratada essencialmente como consulta isolada. O bot não mantém contexto persistente de conversa multi-turno além do texto da mensagem recebida.
 
 ### 13.4 Sem controle por usuário final
 
-O controle de acesso atual e por grupo autorizado, não por identidade detalhada de cada usuário.
+O controle de acesso atual é por grupo autorizado, não por identidade detalhada de cada usuário.
 
 ### 13.5 Cobertura de código apenas textual
 
-O sistema não executa o repositório, não roda testes do projeto consultado, não interpreta binarios e não infere comportamento dinâmico além do que esta documentado ou implementado de forma legivel nos artefatos indexados.
+O sistema não executa o repositório, não roda testes do projeto consultado, não interpreta binários e não infere comportamento dinâmico além do que está documentado ou implementado de forma legível nos artefatos indexados.
 
 ### 13.6 Descoberta dinâmica sujeita a ambiguidade
 
-Quando o repositório não esta cadastrado e a referencia e apenas um nome muito generico, a resolução pode depender de heuristica ou exigir `owner/repo`.
+Quando o repositório não está cadastrado e a referência é apenas um nome muito genérico, a resolução pode depender de heurística ou exigir `owner/repo`.
 
 ## 14. Validação técnica realizada
 
@@ -763,18 +763,18 @@ Os testes cobrem, entre outros pontos:
 - suporte a `openai` e `ollama` no loader de configuração;
 - fabrica de provider de LLM;
 - ranking lexical no retriever;
-- formatacao de resposta para Telegram;
+- formatação de resposta para Telegram;
 - quebra de mensagens grandes;
-- sanitizacao de prompt injection;
+- sanitização de prompt injection;
 - rate limiting;
 - fallback de parse em JSON truncado;
 - agrupamento de uso e custo por provider, modelo e operação.
 
 Adicionalmente, o modo `Ollama` já foi validado manualmente com modelos locais instalados, e o modo `OpenAI` foi validado no fluxo real do bot com grupo de Telegram e repositórios consultados.
 
-## 15. Recomendacoes de evolução
+## 15. Recomendações de evolução
 
-As evolucoes com melhor relação custo-beneficio sao:
+As evoluções com melhor relação custo-benefício são:
 
 ### 15.1 Persistência mais robusta
 
@@ -784,7 +784,7 @@ Migrar de JSON local para uma base como PostgreSQL ou SQLite com camada de acess
 
 Adicionar:
 
-- autorizacao por usuário do Telegram, e não apenas por grupo.
+- autorização por usuário do Telegram, e não apenas por grupo.
 
 Observação:
 
@@ -796,7 +796,7 @@ Observação:
 Adicionar:
 
 - logs estruturados persistidos;
-- dashboard de metricas;
+- dashboard de métricas;
 - alertas de falha em webhook, sync e LLM.
 
 ### 15.4 Pipeline de reindexação mais robusto
@@ -809,10 +809,10 @@ Separar a reindexação em fila/worker para:
 
 ### 15.5 Melhorias de retrieval
 
-Possíveis avancos:
+Possíveis avanços:
 
 - re-ranking local;
-- sumarizacao de chunks antes da resposta;
+- sumarização de chunks antes da resposta;
 - filtros por tipo de artefato;
 - peso dinâmico por pergunta.
 
@@ -822,15 +822,15 @@ Adicionar:
 
 - mascaramento ainda mais forte de segredos detectados em contexto;
 - trilha de eventos de segurança;
-- rotacao assistida de segredos.
+- rotação assistida de segredos.
 
 ## 16. Conclusão
 
 O sistema atual entrega uma base técnica consistente para consulta assistida de repositórios via Telegram. A solução está acima do nível de experimento simples porque já combina integrações reais, retrieval, indexação, segurança básica, custo monitorado, dualidade de provider e documentação operacional.
 
-Ao mesmo tempo, e importante reconhecer o posicionamento correto do projeto: trata-se de um backend interno pragmatico, util e funcional, mas ainda com escolhas de simplicidade intencionais, especialmente em persistência, operação e governança fina.
+Ao mesmo tempo, é importante reconhecer o posicionamento correto do projeto: trata-se de um backend interno pragmático, útil e funcional, mas ainda com escolhas de simplicidade intencionais, especialmente em persistência, operação e governança fina.
 
-Em outras palavras, a plataforma já e suficientemente madura para demonstracao, uso interno controlado e evolução incremental, mas ainda não deve ser tratada como produto corporativo final sem reforcos adicionais de operação, storage e segurança.
+Em outras palavras, a plataforma já é suficientemente madura para demonstração, uso interno controlado e evolução incremental, mas ainda não deve ser tratada como produto corporativo final sem reforços adicionais de operação, storage e segurança.
 
 ## 17. Anexo A - Endpoints
 

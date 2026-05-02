@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -33,6 +34,7 @@ OUTPUT_PDF = ROOT / "output" / "pdf" / "RELATORIO-TECNICO-AGENTE-TELEGRAM.pdf"
 
 TITLE = "Relatório Técnico - Agente Telegram"
 SUBTITLE = "Sistema de Consulta de Repositórios via Telegram"
+AUTHOR = "Lucas Porfirio Nunes"
 CITY = "FLORIANÓPOLIS - SC"
 YEAR = "2026"
 
@@ -47,6 +49,15 @@ FONT_SERIF_BOLD = "ReportSerif-Bold"
 FONT_SERIF_ITALIC = "ReportSerif-Italic"
 FONT_SANS = "ReportSans"
 FONT_SANS_BOLD = "ReportSans-Bold"
+
+ACCENT_DARK = colors.HexColor("#1F3A5F")
+ACCENT_MID = colors.HexColor("#5B7495")
+ACCENT_LIGHT = colors.HexColor("#D9E5F2")
+TEXT_PRIMARY = colors.HexColor("#111827")
+TEXT_SECONDARY = colors.HexColor("#374151")
+TEXT_MUTED = colors.HexColor("#4B5563")
+PAGE_RULE = colors.HexColor("#9AA3AF")
+CONTENT_WIDTH = A4[0] - (5.0 * cm)
 
 PT_BR_REPLACEMENTS = {
     "administracao": "administração",
@@ -72,12 +83,14 @@ PT_BR_REPLACEMENTS = {
     "basico": "básico",
     "basicos": "básicos",
     "basica": "básica",
+    "bonus": "bônus",
     "codigo": "código",
     "codigos": "códigos",
     "comecar": "começar",
     "composicao": "composição",
     "comunicacao": "comunicação",
     "confianca": "confiança",
+    "constroi": "constrói",
     "configuracao": "configuração",
     "configuracoes": "configurações",
     "contem": "contém",
@@ -91,7 +104,9 @@ PT_BR_REPLACEMENTS = {
     "citacoes": "citações",
     "custos": "custos",
     "descricao": "descrição",
+    "dependencia": "dependência",
     "desvantagens": "desvantagens",
+    "diretorios": "diretórios",
     "distribuida": "distribuída",
     "documentacao": "documentação",
     "dinamica": "dinâmica",
@@ -102,6 +117,8 @@ PT_BR_REPLACEMENTS = {
     "evidencia": "evidência",
     "evolucao": "evolução",
     "execucao": "execução",
+    "extensao": "extensão",
+    "extensoes": "extensões",
     "explicacao": "explicação",
     "explicita": "explícita",
     "explicitas": "explícitas",
@@ -122,14 +139,17 @@ PT_BR_REPLACEMENTS = {
     "historicas": "históricas",
     "historico": "histórico",
     "historicos": "históricos",
+    "incluido": "incluído",
     "identificacao": "identificação",
     "indices": "índices",
     "indice": "índice",
     "informacao": "informação",
     "informacoes": "informações",
+    "instrucao": "instrução",
     "integracao": "integração",
     "integracoes": "integrações",
     "introducao": "introdução",
+    "invalida": "inválida",
     "invés": "invés",
     "ja": "já",
     "latencia": "latência",
@@ -150,6 +170,7 @@ PT_BR_REPLACEMENTS = {
     "nao": "não",
     "necessario": "necessário",
     "necessarios": "necessários",
+    "observacao": "observação",
     "operacao": "operação",
     "operacoes": "operações",
     "otica": "ótica",
@@ -165,6 +186,7 @@ PT_BR_REPLACEMENTS = {
     "pratica": "prática",
     "praticas": "práticas",
     "producao": "produção",
+    "prototipo": "protótipo",
     "propria": "própria",
     "proprio": "próprio",
     "proprios": "próprios",
@@ -177,15 +199,18 @@ PT_BR_REPLACEMENTS = {
     "rapida": "rápida",
     "recuperacao": "recuperação",
     "recuperacoes": "recuperações",
+    "recencia": "recência",
     "reindexacao": "reindexação",
     "relacao": "relação",
     "relatorio": "relatório",
     "repositorio": "repositório",
     "repositorios": "repositórios",
+    "resiliencia": "resiliência",
     "resolucao": "resolução",
     "restricoes": "restrições",
     "revisao": "revisão",
     "risco": "risco",
+    "sanitizacao": "sanitização",
     "semantica": "semântica",
     "semanticas": "semânticas",
     "semantico": "semântico",
@@ -193,6 +218,7 @@ PT_BR_REPLACEMENTS = {
     "seguranca": "segurança",
     "servico": "serviço",
     "servicos": "serviços",
+    "sao": "são",
     "simetrico": "simétrico",
     "sincrona": "síncrona",
     "sincrono": "síncrono",
@@ -203,6 +229,7 @@ PT_BR_REPLACEMENTS = {
     "suites": "suítes",
     "suite": "suíte",
     "sumario": "sumário",
+    "sumarizacao": "sumarização",
     "sintese": "síntese",
     "tecnica": "técnica",
     "tecnicas": "técnicas",
@@ -213,10 +240,51 @@ PT_BR_REPLACEMENTS = {
     "tradução": "tradução",
     "trilha": "trilha",
     "unico": "único",
+    "unica": "única",
+    "util": "útil",
+    "uteis": "úteis",
     "usuario": "usuário",
     "usuarios": "usuários",
     "validacao": "validação",
     "validacoes": "validações",
+    "alucinacao": "alucinação",
+    "avancada": "avançada",
+    "avancadas": "avançadas",
+    "comparacao": "comparação",
+    "confiavel": "confiável",
+    "coincidencia": "coincidência",
+    "demonstracao": "demonstração",
+    "distribuido": "distribuído",
+    "distribuidos": "distribuídos",
+    "distribuidas": "distribuídas",
+    "enderecado": "endereçado",
+    "enderecados": "endereçados",
+    "enderecadas": "endereçadas",
+    "metrica": "métrica",
+    "metricas": "métricas",
+    "nivel": "nível",
+    "niveis": "níveis",
+    "protecoes": "proteções",
+    "reutilizacao": "reutilização",
+    "rotacao": "rotação",
+    "aplicavel": "aplicável",
+    "atomica": "atômica",
+    "binarios": "binários",
+    "comentarios": "comentários",
+    "efemero": "efêmero",
+    "estaveis": "estáveis",
+    "formatacao": "formatação",
+    "generico": "genérico",
+    "heuristica": "heurística",
+    "implementacao": "implementação",
+    "instancias": "instâncias",
+    "legivel": "legível",
+    "manutencao": "manutenção",
+    "orquestracao": "orquestração",
+    "pragmatico": "pragmático",
+    "reforcos": "reforços",
+    "saida": "saída",
+    "mitigacoes": "mitigações",
     "variavel": "variável",
     "variaveis": "variáveis",
     "varias": "várias",
@@ -275,14 +343,17 @@ class ReportDocTemplate(BaseDocTemplate):
 
         canvas.saveState()
         width, height = A4
-        canvas.setStrokeColor(colors.HexColor("#9AA3AF"))
+        canvas.setFillColor(ACCENT_DARK)
+        canvas.rect(doc.leftMargin, height - 1.45 * cm, 2.4 * cm, 0.07 * cm, stroke=0, fill=1)
+        canvas.setStrokeColor(PAGE_RULE)
         canvas.setLineWidth(0.5)
         canvas.line(doc.leftMargin, height - 1.6 * cm, width - doc.rightMargin, height - 1.6 * cm)
         canvas.setFont(FONT_SERIF_ITALIC, 9)
-        canvas.setFillColor(colors.HexColor("#374151"))
+        canvas.setFillColor(TEXT_SECONDARY)
         canvas.drawString(doc.leftMargin, height - 1.3 * cm, TITLE)
         canvas.setFont(FONT_SERIF, 9)
-        canvas.drawCentredString(width / 2, 1.2 * cm, str(doc.page))
+        canvas.setFillColor(TEXT_MUTED)
+        canvas.drawRightString(width - doc.rightMargin, 1.2 * cm, f"Página {doc.page}")
         canvas.restoreState()
 
     def afterFlowable(self, flowable):  # type: ignore[no-untyped-def]
@@ -308,33 +379,33 @@ def build_styles():
             "Body",
             parent=sample["BodyText"],
             fontName=FONT_SERIF,
-            fontSize=10.5,
-            leading=15,
-            spaceAfter=8,
+            fontSize=10.7,
+            leading=15.8,
+            spaceAfter=8.5,
             alignment=TA_JUSTIFY,
-            textColor=colors.HexColor("#111827"),
+            textColor=TEXT_PRIMARY,
         ),
         "Heading1": ParagraphStyle(
             "Heading1",
             parent=sample["Heading1"],
             fontName=FONT_SERIF_BOLD,
-            fontSize=15,
-            leading=18,
-            spaceBefore=10,
-            spaceAfter=10,
+            fontSize=15.8,
+            leading=18.6,
+            spaceBefore=12,
+            spaceAfter=4,
             keepWithNext=True,
-            textColor=colors.HexColor("#111827"),
+            textColor=ACCENT_DARK,
         ),
         "Heading2": ParagraphStyle(
             "Heading2",
             parent=sample["Heading2"],
             fontName=FONT_SERIF_BOLD,
-            fontSize=12.5,
-            leading=15,
-            spaceBefore=8,
-            spaceAfter=7,
+            fontSize=12.9,
+            leading=15.4,
+            spaceBefore=10,
+            spaceAfter=3,
             keepWithNext=True,
-            textColor=colors.HexColor("#111827"),
+            textColor=ACCENT_DARK,
         ),
         "Heading3": ParagraphStyle(
             "Heading3",
@@ -345,19 +416,19 @@ def build_styles():
             spaceBefore=6,
             spaceAfter=5,
             keepWithNext=True,
-            textColor=colors.HexColor("#111827"),
+            textColor=TEXT_PRIMARY,
         ),
         "Bullet": ParagraphStyle(
             "Bullet",
             parent=sample["BodyText"],
             fontName=FONT_SERIF,
-            fontSize=10.5,
-            leading=15,
-            leftIndent=14,
-            firstLineIndent=-10,
-            spaceAfter=4,
+            fontSize=10.6,
+            leading=15.4,
+            leftIndent=16,
+            firstLineIndent=-11,
+            spaceAfter=4.5,
             alignment=TA_LEFT,
-            textColor=colors.HexColor("#111827"),
+            textColor=TEXT_PRIMARY,
         ),
         "Caption": ParagraphStyle(
             "Caption",
@@ -366,7 +437,7 @@ def build_styles():
             fontSize=9,
             leading=11,
             alignment=TA_CENTER,
-            textColor=colors.HexColor("#374151"),
+            textColor=TEXT_SECONDARY,
             spaceBefore=6,
             spaceAfter=2,
         ),
@@ -377,7 +448,7 @@ def build_styles():
             fontSize=8.5,
             leading=10,
             alignment=TA_CENTER,
-            textColor=colors.HexColor("#4B5563"),
+            textColor=TEXT_MUTED,
             spaceAfter=10,
         ),
         "TOCTitle": ParagraphStyle(
@@ -387,7 +458,8 @@ def build_styles():
             fontSize=16,
             leading=19,
             alignment=TA_LEFT,
-            spaceAfter=12,
+            textColor=ACCENT_DARK,
+            spaceAfter=4,
         ),
         "CoverSmall": ParagraphStyle(
             "CoverSmall",
@@ -396,17 +468,17 @@ def build_styles():
             fontSize=13,
             leading=16,
             alignment=TA_CENTER,
-            textColor=colors.HexColor("#111827"),
+            textColor=TEXT_SECONDARY,
             allCaps=True,
         ),
         "CoverBig": ParagraphStyle(
             "CoverBig",
             parent=sample["Heading1"],
             fontName=FONT_SANS_BOLD,
-            fontSize=22,
-            leading=27,
+            fontSize=23,
+            leading=28,
             alignment=TA_CENTER,
-            textColor=colors.HexColor("#111827"),
+            textColor=TEXT_PRIMARY,
         ),
         "CoverMedium": ParagraphStyle(
             "CoverMedium",
@@ -415,10 +487,73 @@ def build_styles():
             fontSize=16,
             leading=20,
             alignment=TA_CENTER,
-            textColor=colors.HexColor("#374151"),
+            textColor=TEXT_SECONDARY,
+        ),
+        "CoverAuthor": ParagraphStyle(
+            "CoverAuthor",
+            parent=sample["BodyText"],
+            fontName=FONT_SANS_BOLD,
+            fontSize=12.2,
+            leading=15,
+            alignment=TA_CENTER,
+            textColor=TEXT_SECONDARY,
+        ),
+        "CoverBadge": ParagraphStyle(
+            "CoverBadge",
+            parent=sample["BodyText"],
+            fontName=FONT_SANS_BOLD,
+            fontSize=11.5,
+            leading=14,
+            alignment=TA_CENTER,
+            textColor=colors.white,
         ),
     }
     return styles
+
+
+def build_heading_block(text: str, style_name: str, styles: dict[str, ParagraphStyle]):
+    items: list[object] = [Paragraph(normalize_inline(text), styles[style_name])]
+
+    if style_name == "Heading1":
+        rule = Table(
+            [["", ""]],
+            colWidths=[2.8 * cm, CONTENT_WIDTH - (2.8 * cm)],
+            rowHeights=[0.12 * cm],
+        )
+        rule.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (0, 0), ACCENT_DARK),
+                    ("BACKGROUND", (1, 0), (1, 0), ACCENT_LIGHT),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                ]
+            )
+        )
+        items.extend([Spacer(0, 0.06 * cm), rule, Spacer(0, 0.18 * cm)])
+    elif style_name == "Heading2":
+        rule = Table(
+            [["", ""]],
+            colWidths=[1.6 * cm, CONTENT_WIDTH - (1.6 * cm)],
+            rowHeights=[0.08 * cm],
+        )
+        rule.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (0, 0), ACCENT_MID),
+                    ("BACKGROUND", (1, 0), (1, 0), colors.HexColor("#E5E7EB")),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                ]
+            )
+        )
+        items.extend([Spacer(0, 0.05 * cm), rule, Spacer(0, 0.14 * cm)])
+
+    return KeepTogether(items)
 
 
 def normalize_inline(text: str) -> str:
@@ -458,6 +593,11 @@ def correct_pt_br_text(text: str) -> str:
         return replacement
 
     return WORD_RE.sub(replace_word, text)
+
+
+def normalize_heading_key(text: str) -> str:
+    normalized = unicodedata.normalize("NFD", text.casefold())
+    return "".join(char for char in normalized if unicodedata.category(char) != "Mn")
 
 
 def add_arrow(drawing: Drawing, x1: float, y1: float, x2: float, y2: float) -> None:
@@ -686,12 +826,15 @@ def provider_table(styles: dict[str, ParagraphStyle]):
     table.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E5E7EB")),
+                ("BACKGROUND", (0, 0), (-1, 0), ACCENT_DARK),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                 ("FONTNAME", (0, 0), (-1, 0), FONT_SERIF_BOLD),
                 ("FONTNAME", (0, 1), (-1, -1), FONT_SERIF),
                 ("FONTSIZE", (0, 0), (-1, -1), 9.5),
                 ("LEADING", (0, 0), (-1, -1), 12),
-                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#9CA3AF")),
+                ("BACKGROUND", (0, 1), (-1, -1), colors.HexColor("#F8FAFC")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.HexColor("#F8FAFC"), colors.white]),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("TOPPADDING", (0, 0), (-1, -1), 6),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
@@ -710,22 +853,25 @@ def provider_table(styles: dict[str, ParagraphStyle]):
 
 def scope_table(styles: dict[str, ParagraphStyle]):
     data = [
-        ["Bloco", "Incluido no estado atual", "Fora do escopo atual"],
-        ["Backend", "Fastify, webhooks, admin, retrieval e providers", "Frontend dedicado ou painel web proprio"],
-        ["GitHub", "Repositorios publicos e privados acessiveis", "Execucao remota de pipelines do repositorio"],
-        ["Persistencia", "JSON local com indices e uso", "Banco relacional e multi-instancia"],
-        ["Seguranca", "Webhook secret, rate limit, allowlist, sanitizacao", "RBAC fino, SIEM e auditoria corporativa"],
+        ["Bloco", "Incluído no estado atual", "Fora do escopo atual"],
+        ["Backend", "Fastify, webhooks, admin, retrieval e providers", "Frontend dedicado ou painel web próprio"],
+        ["GitHub", "Repositórios públicos e privados acessíveis", "Execução remota de pipelines do repositório"],
+        ["Persistência", "JSON local com índices e uso", "Banco relacional e multi-instância"],
+        ["Segurança", "Webhook secret, rate limit, allowlist, sanitização", "RBAC fino, SIEM e auditoria corporativa"],
     ]
     table = Table(data, colWidths=[3.0 * cm, 6.6 * cm, 6.4 * cm])
     table.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E5E7EB")),
+                ("BACKGROUND", (0, 0), (-1, 0), ACCENT_DARK),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                 ("FONTNAME", (0, 0), (-1, 0), FONT_SERIF_BOLD),
                 ("FONTNAME", (0, 1), (-1, -1), FONT_SERIF),
                 ("FONTSIZE", (0, 0), (-1, -1), 9.2),
                 ("LEADING", (0, 0), (-1, -1), 11),
-                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#9CA3AF")),
+                ("BACKGROUND", (0, 1), (-1, -1), colors.HexColor("#F8FAFC")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.HexColor("#F8FAFC"), colors.white]),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("TOPPADDING", (0, 0), (-1, -1), 6),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
@@ -743,18 +889,48 @@ def scope_table(styles: dict[str, ParagraphStyle]):
 
 
 def build_cover(styles: dict[str, ParagraphStyle]):
+    badge = Table([[Paragraph("PROJETO AIGENTE", styles["CoverBadge"])]], colWidths=[8.2 * cm])
+    badge.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (0, 0), ACCENT_DARK),
+                ("BOX", (0, 0), (0, 0), 0.6, ACCENT_DARK),
+                ("LEFTPADDING", (0, 0), (0, 0), 12),
+                ("RIGHTPADDING", (0, 0), (0, 0), 12),
+                ("TOPPADDING", (0, 0), (0, 0), 7),
+                ("BOTTOMPADDING", (0, 0), (0, 0), 7),
+                ("ALIGN", (0, 0), (0, 0), "CENTER"),
+            ]
+        )
+    )
+    top_rule = Table([[""]], colWidths=[5.2 * cm], rowHeights=[0.12 * cm])
+    top_rule.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (0, 0), ACCENT_DARK),
+                ("LEFTPADDING", (0, 0), (0, 0), 0),
+                ("RIGHTPADDING", (0, 0), (0, 0), 0),
+                ("TOPPADDING", (0, 0), (0, 0), 0),
+                ("BOTTOMPADDING", (0, 0), (0, 0), 0),
+            ]
+        )
+    )
     return [
-        Spacer(0, 5.0 * cm),
+        Spacer(0, 3.3 * cm),
+        top_rule,
+        Spacer(0, 0.45 * cm),
         Paragraph("EQUIPE TÉCNICA DE ENGENHARIA DE SOFTWARE", styles["CoverSmall"]),
-        Spacer(0, 1.3 * cm),
+        Spacer(0, 1.55 * cm),
         Paragraph("RELATÓRIO TÉCNICO DO AGENTE", styles["CoverBig"]),
         Paragraph("DE TELEGRAM PARA CONSULTA", styles["CoverBig"]),
         Paragraph("DE REPOSITÓRIOS", styles["CoverBig"]),
-        Spacer(0, 0.8 * cm),
-        Paragraph("PROJETO AGENTETELEGRAM", styles["CoverMedium"]),
-        Spacer(0, 0.6 * cm),
+        Spacer(0, 0.9 * cm),
+        badge,
+        Spacer(0, 0.75 * cm),
         Paragraph("ARQUITETURA, CAPACIDADES, LIMITAÇÕES E OPERAÇÃO", styles["CoverMedium"]),
-        Spacer(0, 6.8 * cm),
+        Spacer(0, 0.75 * cm),
+        Paragraph(f"Autoria: {AUTHOR}", styles["CoverAuthor"]),
+        Spacer(0, 5.15 * cm),
         Paragraph(CITY, styles["CoverSmall"]),
         Spacer(0, 0.2 * cm),
         Paragraph(YEAR, styles["CoverSmall"]),
@@ -795,13 +971,29 @@ def build_toc(styles: dict[str, ParagraphStyle]):
     ]
     return [
         Paragraph("SUMÁRIO", styles["TOCTitle"]),
+        Table(
+            [["", ""]],
+            colWidths=[2.2 * cm, CONTENT_WIDTH - (2.2 * cm)],
+            rowHeights=[0.1 * cm],
+            style=TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (0, 0), ACCENT_DARK),
+                    ("BACKGROUND", (1, 0), (1, 0), ACCENT_LIGHT),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                ]
+            ),
+        ),
+        Spacer(0, 0.25 * cm),
         toc,
         PageBreak(),
     ]
 
 
 def parse_markdown_to_story(styles: dict[str, ParagraphStyle]):
-    text = SOURCE_MD.read_text(encoding="utf8")
+    text = SOURCE_MD.read_text(encoding="utf-8-sig")
     lines = text.splitlines()
     story = []
     in_code = False
@@ -830,7 +1022,7 @@ def parse_markdown_to_story(styles: dict[str, ParagraphStyle]):
             bullet_buffer = []
 
     for raw_line in lines:
-        line = raw_line.rstrip()
+        line = raw_line.rstrip().lstrip("\ufeff")
 
         if line.startswith("```"):
             flush_paragraph()
@@ -862,11 +1054,12 @@ def parse_markdown_to_story(styles: dict[str, ParagraphStyle]):
             flush_bullets()
             level = len(heading_match.group(1))
             heading_text = heading_match.group(2).strip()
+            heading_key = normalize_heading_key(heading_text)
 
             if level == 1:
                 continue
 
-            if heading_text.lower() == "sumario":
+            if heading_key == "sumario":
                 skip_summary = True
                 continue
 
@@ -877,14 +1070,17 @@ def parse_markdown_to_story(styles: dict[str, ParagraphStyle]):
                 continue
 
             style_name = {2: "Heading1", 3: "Heading2", 4: "Heading3"}.get(level, "Heading3")
-            story.append(Paragraph(normalize_inline(heading_text), styles[style_name]))
+            story.append(build_heading_block(heading_text, style_name, styles))
 
-            if heading_text == "3. Escopo atual da solucao" and heading_text not in heading_injections_done:
+            if (
+                normalize_heading_key(heading_text) == "3. escopo atual da solucao"
+                and heading_text not in heading_injections_done
+            ):
                 story.append(scope_table(styles))
                 heading_injections_done.add(heading_text)
 
             if (
-                heading_text == "12. Custos, providers e modos de execucao"
+                normalize_heading_key(heading_text) == "12. custos, providers e modos de execucao"
                 and heading_text not in heading_injections_done
             ):
                 story.append(provider_table(styles))
@@ -930,7 +1126,7 @@ def build_pdf():
         topMargin=2.5 * cm,
         bottomMargin=2.0 * cm,
         title=TITLE,
-        author="OpenAI Codex",
+        author=AUTHOR,
         subject=SUBTITLE,
     )
 
