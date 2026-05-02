@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+coverage/
+__pycache__/
+data/runtime/
+tmp/
+.tmp-ollama-test/
+fluxo*.png
+image.png
+webhook.png
+madepar-relatorio-tecnico.pdf

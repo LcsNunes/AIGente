@@ -1,0 +1,10 @@
+[
+  {
+    "key": "agente-telegram",
+    "owner": "your-org",
+    "repo": "your-repo",
+    "aliases": ["bot", "telegram-bot"],
+    "defaultBranch": "main",
+    "description": "Projeto de exemplo"
+  }
+]
